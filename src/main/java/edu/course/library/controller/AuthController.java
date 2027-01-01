@@ -1,5 +1,6 @@
 package edu.course.library.controller;
 
+import edu.course.library.config.CaptchaService;
 import edu.course.library.config.LibrarySettings;
 import edu.course.library.config.LoginAttemptTracker;
 import edu.course.library.config.RememberMeService;
@@ -13,6 +14,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -35,11 +37,12 @@ public class AuthController {
     private final LibrarySettings config;
     private final LoginAttemptTracker tracker;
     private final RememberMeService rememberMe;
+    private final CaptchaService captchaService;
     private final SecureRandom random=new SecureRandom();
     public AuthController(ReaderMapper readers,BCryptPasswordEncoder encoder,LibrarySettings config,
-                          LoginAttemptTracker tracker,RememberMeService rememberMe){
+                          LoginAttemptTracker tracker,RememberMeService rememberMe,CaptchaService captchaService){
         this.readers=readers;this.encoder=encoder;this.config=config;this.tracker=tracker;
-        this.rememberMe=rememberMe;
+        this.rememberMe=rememberMe;this.captchaService=captchaService;
     }
 
     private static String findCookie(HttpServletRequest request,String name){
@@ -48,9 +51,24 @@ public class AuthController {
         for(Cookie c:cookies) if(name.equals(c.getName())) return c.getValue();
         return null;
     }
+
+    /** 校验图形验证码；一次一用，校验后立即作废（B3）。开关关闭时放行。 */
+    private void verifyCaptcha(String input,HttpSession session){
+        if(!config.captchaEnabled) return;
+        String saved=(String)session.getAttribute("CAPTCHA");
+        Long expire=(Long)session.getAttribute("CAPTCHA_EXPIRE");
+        session.removeAttribute("CAPTCHA");
+        session.removeAttribute("CAPTCHA_EXPIRE");
+        String code=input==null?"":input.trim();
+        if(saved==null || expire==null || expire<System.currentTimeMillis())
+            throw new BusinessException(HttpStatus.BAD_REQUEST,"CAPTCHA_EXPIRED","验证码已失效，请刷新后重试");
+        if(!code.equalsIgnoreCase(saved))
+            throw new BusinessException(HttpStatus.BAD_REQUEST,"CAPTCHA_INVALID","验证码错误，请核对后重试");
+    }
     @PostMapping("/login")
     public ApiResult<Forms.LoginInfo> login(@Valid @RequestBody Forms.Login form,HttpServletRequest request,
-                                            HttpServletResponse response){
+                                            HttpServletResponse response,HttpSession session){
+        verifyCaptcha(form.captcha(),session);
         String account=form.account();
         if(tracker.isLocked(account)){
             long mins=Math.max(1,(tracker.remainingSeconds(account)+59)/60);
@@ -81,12 +99,12 @@ public class AuthController {
         // 旧会话失效后再创建新会话，降低会话固定风险。
         HttpSession previous=request.getSession(false);
         if(previous!=null)previous.invalidate();
-        HttpSession session=request.getSession(true);
+        HttpSession restored=request.getSession(true);
         byte[] secret=new byte[32];random.nextBytes(secret);
         String csrf=Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
-        session.setAttribute("ROLE",role);session.setAttribute("ACCOUNT",form.account());
-        session.setAttribute("NAME",display);session.setAttribute("CSRF_TOKEN",csrf);
-        if(readerId!=null)session.setAttribute("READER_ID",readerId);
+        restored.setAttribute("ROLE",role);restored.setAttribute("ACCOUNT",form.account());
+        restored.setAttribute("NAME",display);restored.setAttribute("CSRF_TOKEN",csrf);
+        if(readerId!=null)restored.setAttribute("READER_ID",readerId);
         // 勾选"记住登录态"：下发长效令牌 cookie，浏览器重开后凭它恢复身份（FR-03）。
         if(Boolean.TRUE.equals(form.rememberMe())){
             String token=rememberMe.issue(form.account(),role,display,readerId);
@@ -96,6 +114,17 @@ public class AuthController {
             response.addCookie(cookie);
         }
         return ApiResult.ok(new Forms.LoginInfo(role,form.account(),display,csrf));
+    }
+    /** 生成图形验证码图片，答案存入服务端会话，一次一用（B3）。 */
+    @GetMapping("/captcha")
+    public void captcha(HttpServletRequest request,HttpServletResponse response) throws IOException {
+        String code=captchaService.newCode();
+        HttpSession session=request.getSession(true);
+        session.setAttribute("CAPTCHA",code);
+        session.setAttribute("CAPTCHA_EXPIRE",System.currentTimeMillis()+5*60_000L);
+        response.setContentType("image/png");
+        response.setHeader("Cache-Control","no-store,no-cache");
+        response.getOutputStream().write(captchaService.render(code));
     }
     @GetMapping("/me")
     public ApiResult<Forms.LoginInfo> me(HttpSession session,HttpServletRequest request){

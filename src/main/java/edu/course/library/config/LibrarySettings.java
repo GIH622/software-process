@@ -20,4 +20,6 @@ public class LibrarySettings {
     @Value("${library.lock-minutes:15}") public int lockMinutes;
     /** 勾选"记住登录态"后长效 cookie 的有效天数（FR-03）。 */
     @Value("${library.remember-days:7}") public int rememberDays;
+    /** 是否启用图形验证码校验（B3）；测试环境可关闭以保留既有回归。 */
+    @Value("${library.captcha-enabled:true}") public boolean captchaEnabled;
 }

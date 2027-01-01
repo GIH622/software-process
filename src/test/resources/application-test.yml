@@ -15,6 +15,8 @@ library:
   default-borrow-days: 30
   overdue-freeze-days: 35
   renewal-days: 15
+  # 既有回归登录用例不携带验证码，测试环境关闭校验；验证码专项用例单独开启。
+  captcha-enabled: false
 logging:
   file:
     name: target/test-logs/library.log

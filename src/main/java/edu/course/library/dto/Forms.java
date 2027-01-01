@@ -5,7 +5,7 @@ import jakarta.validation.constraints.*;
 /** 统一存放 HTTP 请求/响应 DTO，避免把数据库实体（含密码）直接暴露给前端。 */
 public final class Forms {
     private Forms() { }
-    public record Login(@NotBlank String account, @NotBlank String password, Boolean rememberMe) { }
+    public record Login(@NotBlank String account, @NotBlank String password, Boolean rememberMe, String captcha) { }
     public record LoginInfo(String role, String account, String name, String csrfToken) { }
     public record Borrow(@NotBlank String barcode, @NotBlank String readerCardNo) { }
     public record Returned(@NotBlank String barcode) { }
