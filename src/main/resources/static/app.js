@@ -48,7 +48,8 @@ function showLoggedIn(data){
 }
 $('loginForm').addEventListener('submit',event=>{event.preventDefault();run(event.currentTarget,async()=>{
   const account=$('loginAccount').value.trim();const password=$('loginPassword').value;
-  const data=await api('/api/auth/login','POST',{account,password});
+  const rememberMe=$('rememberMe').checked;
+  const data=await api('/api/auth/login','POST',{account,password,rememberMe});
   $('loginPassword').value='';showLoggedIn(data);message('登录成功，可以进行业务操作。');
   await searchBooks();if(currentRole==='READER')await loadMine();
 });});

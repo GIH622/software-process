@@ -19,8 +19,8 @@ import org.springframework.web.servlet.HandlerInterceptor;
 public class SessionAuthInterceptor implements HandlerInterceptor {
     @Override public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) {
         String path = req.getRequestURI();
-        // 登录创建会话和健康探针无需已有登录态。
-        if (path.equals("/api/auth/login") || path.equals("/api/health")) return true;
+        // 登录创建会话、会话恢复(/me)和健康探针无需已有登录态。
+        if (path.equals("/api/auth/login") || path.equals("/api/auth/me") || path.equals("/api/health")) return true;
         if (!path.startsWith("/api/")) return true;
         HttpSession session = req.getSession(false);
         if (session == null || session.getAttribute("ROLE") == null) {
