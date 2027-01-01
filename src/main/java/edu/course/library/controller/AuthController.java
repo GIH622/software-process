@@ -1,6 +1,7 @@
 package edu.course.library.controller;
 
 import edu.course.library.config.LibrarySettings;
+import edu.course.library.config.LoginAttemptTracker;
 import edu.course.library.dto.ApiResult;
 import edu.course.library.dto.Forms;
 import edu.course.library.exception.BusinessException;
@@ -28,26 +29,41 @@ public class AuthController {
     private final ReaderMapper readers;
     private final BCryptPasswordEncoder encoder;
     private final LibrarySettings config;
+    private final LoginAttemptTracker tracker;
     private final SecureRandom random=new SecureRandom();
-    public AuthController(ReaderMapper readers,BCryptPasswordEncoder encoder,LibrarySettings config){
-        this.readers=readers;this.encoder=encoder;this.config=config;
+    public AuthController(ReaderMapper readers,BCryptPasswordEncoder encoder,LibrarySettings config,
+                          LoginAttemptTracker tracker){
+        this.readers=readers;this.encoder=encoder;this.config=config;this.tracker=tracker;
     }
     @PostMapping("/login")
     public ApiResult<Forms.LoginInfo> login(@Valid @RequestBody Forms.Login form,HttpServletRequest request){
+        String account=form.account();
+        if(tracker.isLocked(account)){
+            long mins=Math.max(1,(tracker.remainingSeconds(account)+59)/60);
+            throw new BusinessException(HttpStatus.UNAUTHORIZED,"ACCOUNT_LOCKED","账号已锁定，请 "+mins+" 分钟后再试");
+        }
         String role;String display;Long readerId=null;
-        if(form.account().equals(config.adminAccount) && !config.adminPassword.isBlank()
+        boolean adminMatched=account.equals(config.adminAccount) && !config.adminPassword.isBlank()
             && MessageDigest.isEqual(form.password().getBytes(StandardCharsets.UTF_8),
-                config.adminPassword.getBytes(StandardCharsets.UTF_8))) {
+                config.adminPassword.getBytes(StandardCharsets.UTF_8));
+        if(adminMatched) {
             role="ADMIN";display="管理员";
         } else {
-            Reader reader=readers.findByCard(form.account());
-            if(reader==null || "INACTIVE".equals(reader.status()))
+            Reader reader=readers.findByCard(account);
+            String stored=reader==null?null:reader.passwordHash();
+            boolean denied=reader==null || "INACTIVE".equals(reader.status())
+                || stored==null || !stored.startsWith("$2") || !encoder.matches(form.password(),stored);
+            if(denied){
+                tracker.recordFailure(account);
+                if(tracker.isLocked(account)){
+                    long mins=Math.max(1,(tracker.remainingSeconds(account)+59)/60);
+                    throw new BusinessException(HttpStatus.UNAUTHORIZED,"ACCOUNT_LOCKED","账号已锁定，请 "+mins+" 分钟后再试");
+                }
                 throw new BusinessException(HttpStatus.UNAUTHORIZED,"LOGIN_FAILED","账号或密码错误");
-            String stored=reader.passwordHash();
-            if(stored==null || !stored.startsWith("$2") || !encoder.matches(form.password(),stored))
-                throw new BusinessException(HttpStatus.UNAUTHORIZED,"LOGIN_FAILED","账号或密码错误");
+            }
             role="READER";display=reader.name();readerId=reader.id();
         }
+        tracker.recordSuccess(account);
         // 旧会话失效后再创建新会话，降低会话固定风险。
         HttpSession previous=request.getSession(false);
         if(previous!=null)previous.invalidate();

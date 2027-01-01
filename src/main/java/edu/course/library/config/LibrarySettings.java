@@ -14,4 +14,8 @@ public class LibrarySettings {
     @Value("${library.renewal-enabled:false}") public boolean renewalEnabled;
     @Value("${library.renewal-days:15}") public int renewalDays;
     @Value("${library.max-renewals:1}") public int maxRenewals;
+    /** 同一账号连续登录失败达到该次数后临时锁定（FR-02）。 */
+    @Value("${library.login-max-attempts:5}") public int loginMaxAttempts;
+    /** 锁定时长（分钟）。 */
+    @Value("${library.lock-minutes:15}") public int lockMinutes;
 }
