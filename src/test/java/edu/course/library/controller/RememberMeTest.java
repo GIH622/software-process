@@ -1,6 +1,7 @@
 package edu.course.library.controller;
 
 import edu.course.library.TestSupport;
+import edu.course.library.config.LoginAttemptTracker;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,8 +30,9 @@ class RememberMeTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired BCryptPasswordEncoder encoder;
+    @Autowired LoginAttemptTracker tracker;
 
-    @BeforeEach void reset(){ TestSupport.resetDatabase(jdbc,encoder); }
+    @BeforeEach void reset(){ tracker.resetAll(); TestSupport.resetDatabase(jdbc,encoder); }
 
     private MvcResult login(boolean remember) throws Exception {
         String body = "{\"account\":\"1001\",\"password\":\"Reader-Test#2026\",\"rememberMe\":"+remember+"}";

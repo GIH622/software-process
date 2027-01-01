@@ -1,6 +1,7 @@
 package edu.course.library.controller;
 
 import edu.course.library.TestSupport;
+import edu.course.library.config.LoginAttemptTracker;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,8 +32,9 @@ class CaptchaTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired BCryptPasswordEncoder encoder;
+    @Autowired LoginAttemptTracker tracker;
 
-    @BeforeEach void reset(){ TestSupport.resetDatabase(jdbc,encoder); }
+    @BeforeEach void reset(){ tracker.resetAll(); TestSupport.resetDatabase(jdbc,encoder); }
 
     private MockHttpSession fetchCaptcha() throws Exception {
         MvcResult result = mvc.perform(get("/api/auth/captcha"))

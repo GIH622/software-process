@@ -30,9 +30,7 @@ class LoginLockoutTest {
 
     @BeforeEach void reset(){
         TestSupport.resetDatabase(jdbc,encoder);
-        tracker.reset("1001");
-        tracker.reset("1002");
-        tracker.reset("1003");
+        tracker.resetAll();
     }
 
     private void fail(String account, String password) throws Exception {

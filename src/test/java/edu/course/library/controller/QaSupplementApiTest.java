@@ -1,6 +1,7 @@
 package edu.course.library.controller;
 
 import edu.course.library.TestSupport;
+import edu.course.library.config.LoginAttemptTracker;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,10 +36,12 @@ class QaSupplementApiTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired BCryptPasswordEncoder encoder;
     @Autowired TestSupport.MutableProbe probe;
+    @Autowired LoginAttemptTracker tracker;
 
     @BeforeEach
     void reset() {
         probe.reset();
+        tracker.resetAll();
         TestSupport.resetDatabase(jdbc, encoder);
     }
 

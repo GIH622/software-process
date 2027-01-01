@@ -1,6 +1,7 @@
 package edu.course.library.controller;
 
 import edu.course.library.TestSupport;
+import edu.course.library.config.LoginAttemptTracker;
 import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,7 +29,8 @@ class ApiControllerTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired BCryptPasswordEncoder encoder;
     @Autowired TestSupport.MutableProbe probe;
-    @BeforeEach void reset(){probe.reset();TestSupport.resetDatabase(jdbc,encoder);}
+    @Autowired LoginAttemptTracker tracker;
+    @BeforeEach void reset(){probe.reset();tracker.resetAll();TestSupport.resetDatabase(jdbc,encoder);}
     private MockHttpSession readerSession() throws Exception {
         var result=mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
              .content("{\"account\":\"1001\",\"password\":\"Reader-Test#2026\"}"))

@@ -61,4 +61,9 @@ public class LoginAttemptTracker {
     public void reset(String account) {
         states.remove(account);
     }
+
+    /** 测试/复位用：清空全部账号的失败计数与锁定状态，保证用例之间互不影响。 */
+    public void resetAll() {
+        states.clear();
+    }
 }
