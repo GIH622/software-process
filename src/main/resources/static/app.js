@@ -46,11 +46,16 @@ function showLoggedIn(data){
   if(data.role==='READER'){$('borrowReader').value=data.account; $('borrowReader').readOnly=true;}
   else {$('borrowReader').value='';$('borrowReader').readOnly=false;}
 }
+function loadCaptcha(){ $('captchaImg').src='/api/auth/captcha?t='+Date.now(); }
+$('captchaImg').addEventListener('click',loadCaptcha);
 $('loginForm').addEventListener('submit',event=>{event.preventDefault();run(event.currentTarget,async()=>{
   const account=$('loginAccount').value.trim();const password=$('loginPassword').value;
-  const data=await api('/api/auth/login','POST',{account,password});
-  $('loginPassword').value='';showLoggedIn(data);message('登录成功，可以进行业务操作。');
-  await searchBooks();if(currentRole==='READER')await loadMine();
+  const rememberMe=$('rememberMe').checked;const captcha=$('loginCaptcha').value.trim();
+  try{
+    const data=await api('/api/auth/login','POST',{account,password,rememberMe,captcha});
+    $('loginPassword').value='';$('loginCaptcha').value='';showLoggedIn(data);message('登录成功，可以进行业务操作。');
+    await searchBooks();if(currentRole==='READER')await loadMine();
+  }catch(e){ loadCaptcha(); throw e; }
 });});
 $('logout').addEventListener('click',async()=>{try {await api('/api/auth/logout','POST');location.reload();}catch(e){message(e.message,true);}});
 async function searchBooks(){renderTable($('bookResults'),await api('/api/books?keyword='+encodeURIComponent($('keyword').value.trim())));}
@@ -121,5 +126,7 @@ $('retireBookForm').addEventListener('submit',e=>{e.preventDefault();run(e.curre
   await api('/api/admin/books/'+encodeURIComponent(barcode)+'/retire','POST');
   message(`已下架 ${barcode}`);e.currentTarget.reset();await searchBooks();
 });});
+// 页面加载先取一张图形验证码（一次一用）。
+loadCaptcha();
 // 浏览器刷新后，恢复仍有效的服务器会话（不在 localStorage 保存口令或 CSRF）。
 api('/api/auth/me').then(data=>{showLoggedIn(data);searchBooks().catch(()=>{});if(currentRole==='READER')loadMine().catch(()=>{});}).catch(()=>{});

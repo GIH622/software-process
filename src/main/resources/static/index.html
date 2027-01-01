@@ -7,6 +7,11 @@
 <section class="panel" id="loginPanel"><div class="eyebrow">01 / 身份验证</div><h2>开始工作</h2><p>请输入演示读者证号或管理员账号。登录后可使用馆藏检索、借阅、归还及相应管理功能。</p>
 <form id="loginForm"><label>账号 <input id="loginAccount" required autocomplete="username" placeholder="如 1001"></label>
 <label>密码 <input id="loginPassword" required type="password" autocomplete="current-password" placeholder="输入本机配置的测试密码"></label>
+<label class="remember"><input type="checkbox" id="rememberMe"> 记住登录态（7 天内免登录）</label>
+<div class="captcha-row">
+<label>验证码 <input id="loginCaptcha" required autocomplete="off" placeholder="输入右图字符"></label>
+<img id="captchaImg" alt="验证码" title="看不清？点击刷新">
+</div>
 <button type="submit">登录系统</button></form></section>
 <div id="work" hidden>
 <div class="toolbar"><div><span id="who" class="pill"></span><p class="micro">所有写入操作均经过后端事务与权限校验。</p></div><button class="secondary" id="logout">退出登录</button></div>
@@ -40,6 +45,6 @@
 <a class="download" href="/api/admin/borrow-records/export" id="exportBtn">导出 CSV</a></div>
 <div id="adminResults" class="results"></div></section>
 </div>
-<section class="notice" role="status" id="message" aria-live="polite">本页面仅为课程演示。正式测试请保留 Postman 与 MySQL 执行证据。</section>
+<section class="notice" role="status" id="message" aria-live="polite"></section>
 </main><footer>SOFTWARE PROCESS LAB · Transaction first, evidence always.</footer>
 <script src="/app.js" defer></script></body></html>

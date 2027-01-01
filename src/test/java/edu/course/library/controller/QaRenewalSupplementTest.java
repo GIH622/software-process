@@ -3,6 +3,7 @@ package edu.course.library.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.course.library.TestSupport;
+import edu.course.library.config.LoginAttemptTracker;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,12 +35,14 @@ class QaRenewalSupplementTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired BCryptPasswordEncoder encoder;
     @Autowired TestSupport.MutableProbe probe;
+    @Autowired LoginAttemptTracker tracker;
 
     private final ObjectMapper mapper = new ObjectMapper();
 
     @BeforeEach
     void reset() {
         probe.reset();
+        tracker.resetAll();
         TestSupport.resetDatabase(jdbc, encoder);
     }
 
