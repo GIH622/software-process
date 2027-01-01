@@ -1,0 +1,17 @@
+# 本机 local 演示 profile：H2 内存库，无需安装 MySQL；重启后数据清空，仅供前端演示截图。
+# 启动：SPRING_PROFILES_ACTIVE=local
+spring:
+  datasource:
+    url: jdbc:h2:mem:library_local;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema-local.sql
+library:
+  # 以下为教学演示固定口令，非真实机密；真实环境口令必须走环境变量，不得入库。
+  admin-account: admin
+  admin-password: Demo#2026
+  demo-reader-password: Reader-Demo#2026
